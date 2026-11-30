@@ -1,0 +1,80 @@
+{
+    "total_patients": 303,
+    "train_set_size": 242,
+    "test_set_size": 61,
+    "test_metrics": {
+        "Logistic Regression": {
+            "Accuracy": 0.869,
+            "Precision": 0.812,
+            "Recall": 0.929,
+            "F1": 0.867,
+            "ROC-AUC": 0.951
+        },
+        "Random Forest": {
+            "Accuracy": 0.885,
+            "Precision": 0.839,
+            "Recall": 0.929,
+            "F1": 0.881,
+            "ROC-AUC": 0.959
+        },
+        "Gradient Boosting": {
+            "Accuracy": 0.836,
+            "Precision": 0.765,
+            "Recall": 0.929,
+            "F1": 0.839,
+            "ROC-AUC": 0.948
+        },
+        "XGBoost": {
+            "Accuracy": 0.869,
+            "Precision": 0.833,
+            "Recall": 0.893,
+            "F1": 0.862,
+            "ROC-AUC": 0.94
+        },
+        "Stacking Classifier": {
+            "Accuracy": 0.885,
+            "Precision": 0.839,
+            "Recall": 0.929,
+            "F1": 0.881,
+            "ROC-AUC": 0.956
+        }
+    },
+    "cv_metrics_mean_std": {
+        "Logistic Regression": {
+            "Accuracy": "0.826 \u00b1 0.017",
+            "Precision": "0.844 \u00b1 0.034",
+            "Recall": "0.765 \u00b1 0.055",
+            "F1": "0.801 \u00b1 0.026",
+            "ROC-AUC": "0.896 \u00b1 0.015"
+        },
+        "Random Forest": {
+            "Accuracy": "0.818 \u00b1 0.017",
+            "Precision": "0.842 \u00b1 0.065",
+            "Recall": "0.756 \u00b1 0.076",
+            "F1": "0.791 \u00b1 0.022",
+            "ROC-AUC": "0.880 \u00b1 0.026"
+        },
+        "Gradient Boosting": {
+            "Accuracy": "0.781 \u00b1 0.032",
+            "Precision": "0.772 \u00b1 0.048",
+            "Recall": "0.747 \u00b1 0.064",
+            "F1": "0.757 \u00b1 0.039",
+            "ROC-AUC": "0.865 \u00b1 0.020"
+        },
+        "XGBoost": {
+            "Accuracy": "0.814 \u00b1 0.013",
+            "Precision": "0.829 \u00b1 0.049",
+            "Recall": "0.757 \u00b1 0.047",
+            "F1": "0.788 \u00b1 0.014",
+            "ROC-AUC": "0.871 \u00b1 0.019"
+        },
+        "Stacking Classifier": {
+            "Accuracy": "0.818 \u00b1 0.016",
+            "Precision": "0.825 \u00b1 0.046",
+            "Recall": "0.774 \u00b1 0.066",
+            "F1": "0.795 \u00b1 0.023",
+            "ROC-AUC": "0.892 \u00b1 0.019"
+        }
+    },
+    "note": "Dataset size is 303 patients from the UCI Heart Disease (Cleveland) dataset."
+}

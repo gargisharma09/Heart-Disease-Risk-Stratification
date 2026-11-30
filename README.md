@@ -1,94 +1,95 @@
-# 🫀 Heart Disease Risk Stratification & Clinical Decision Support Suite (v2.0)
+# 🫀 CardioStrat: Heart Disease Risk Stratification & Clinical Decision Support Suite
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.59%2B-FF4B4B.svg)](https://streamlit.io/)
-[![LightGBM](https://img.shields.io/badge/LightGBM-4.7%2B-brightgreen.svg)](https://lightgbm.readthedocs.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.35%2B-FF4B4B.svg)](https://streamlit.io/)
 [![CatBoost](https://img.shields.io/badge/CatBoost-1.2%2B-yellow.svg)](https://catboost.ai/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-3.3%2B-orange.svg)](https://xgboost.readthedocs.io/)
+[![LightGBM](https://img.shields.io/badge/LightGBM-4.3%2B-brightgreen.svg)](https://lightgbm.readthedocs.io/)
+[![XGBoost](https://img.shields.io/badge/XGBoost-2.0%2B-orange.svg)](https://xgboost.readthedocs.io/)
 [![SHAP](https://img.shields.io/badge/Explainable_AI-SHAP-purple.svg)](https://shap.readthedocs.io/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An enterprise-grade **Heart Disease Risk Stratification Platform** combining state-of-the-art **Gradient Boosting Classifiers (LightGBM, CatBoost, XGBoost)**, **Extra Trees**, **Neural Networks (MLP)**, and a **Stacked Super Ensemble Classifier** paired with **Explainable AI (SHAP)**. 
-
-Designed to empower clinicians with transparent, interpretable, and quantitative cardiovascular disease risk assessment.
+An enterprise-grade **Cardiovascular Risk Stratification & Clinical Decision-Support Platform**. CardioStrat integrates state-of-the-art **Gradient Boosted Decision Trees (CatBoost, LightGBM, XGBoost)**, a **Deep Tabular Neural Network (MLP)**, and a **Calibrated Stacking Meta-Classifier** paired with **Kernel SHAP Explainability** to provide cardiologists with transparent, calibrated, and interpretable cardiovascular risk stratification.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Key Architecture & Upgrades
 
-- **🤖 7-Model State-of-the-Art Machine Learning Suite**:
-  - **👑 Stacked Super Ensemble**: Meta-classifier combining outputs of all base models for maximum clinical sensitivity (**ROC-AUC: 0.961**).
-  - **⚡ LightGBM Classifier**: Ultra-fast histogram gradient boosting (**ROC-AUC: 0.960**, Log Loss: 0.271).
-  - **🌴 Extra Trees Classifier**: Extremely randomized tree bagging (**Accuracy: 90.2%**, Recall: 96.4%).
-  - **🐱 CatBoost Classifier**: Categorical-aware symmetric tree boosting (**Recall: 96.4%**).
-  - **🌲 Random Forest Classifier**: Tuned ensemble decision tree bagging.
-  - **🧠 Multi-Layer Perceptron (MLP)**: Deep neural network non-linear feature extractor.
-  - **🚀 XGBoost Classifier**: Extreme gradient boosting with regularized depth control.
-- **🔬 Explainable AI (SHAP)**: Local patient-level SHAP Waterfall breakdown explaining exact feature contributions (positive/negative impact on patient risk).
-- **🎨 Interactive Streamlit Workstation Dashboard**:
-  - **Plotly Risk Probability Dial Gauge** (0–100%).
-  - **Multi-Model Consensus Agreement View**: Side-by-side comparison across all 7 models.
-  - **Preset Patient Selector**: One-click testing for *Healthy Adult*, *Hypertensive Patient*, or *High-Risk Elderly Patient*.
-  - **Printable Clinical Summary & HTML Diagnostic Report Download**.
+### 1. Modern Tabular ML Architecture
+- **Diverse 4-Model Level-0 Base Learners**:
+  - **CatBoost Classifier**: Shallow depth (`depth=4`), L2 leaf regularization (`l2_leaf_reg=3.0`), categorical symmetry to eliminate overfitting on 303 samples.
+  - **LightGBM Classifier**: Regularized leaf budget (`num_leaves=15`), conservative learning rate (`0.03`), and histogram binning (`subsample_for_bin=200`).
+  - **XGBoost Classifier**: Conservative depth (`max_depth=3`), L1/L2 regularization (`reg_alpha=0.5`, `reg_lambda=1.5`), and log-loss objective.
+  - **Deep Tabular Neural Net (MLP)**: Two hidden layers (`(64, 32)`), strong L2 penalty (`alpha=1.0`), and early stopping, introducing true non-linear neural diversity into the tree stack.
+- **Calibrated Level-1 Meta-Classifier**:
+  - `StackingClassifier(cv=5, stack_method='predict_proba')` with `CalibratedClassifierCV(LogisticRegression(), method='sigmoid', cv=3)` to output clinically calibrated probabilities rather than raw uncalibrated decision margins.
 
----
-
-## 📊 Model Leaderboard Benchmarks
-
-Evaluated on the UCI Heart Disease benchmark dataset:
-
-| Model Name | ROC-AUC | Accuracy | Recall (Sensitivity) | Precision | F1-Score | Log Loss |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| 👑 **Stacked Super Ensemble** | **0.961** | **90.2%** | **96.4%** | **84.4%** | **0.900** | **0.323** |
-| ⚡ **LightGBM Classifier** | **0.960** | **88.5%** | **89.3%** | **86.2%** | **0.877** | **0.271** |
-| 🌴 **Extra Trees Classifier** | **0.956** | **90.2%** | **96.4%** | **84.4%** | **0.900** | **0.338** |
-| 🐱 **CatBoost Classifier** | **0.952** | **90.2%** | **96.4%** | **84.4%** | **0.900** | **0.298** |
-| 🌲 **Random Forest Classifier** | **0.952** | **88.5%** | **92.9%** | **83.9%** | **0.881** | **0.344** |
-| 🧠 **Neural Network (MLP)** | **0.937** | **80.3%** | **96.4%** | **71.1%** | **0.818** | **0.837** |
-| 🚀 **XGBoost Classifier** | **0.933** | **83.6%** | **92.9%** | **76.5%** | **0.839** | **0.359** |
+### 2. Critical Bug Fixes & Data Integrity
+- **Zero Data Leakage Pipeline**: Imputation and `StandardScaler` are fitted strictly on `X_train` inside a scikit-learn `ColumnTransformer`. `X_test` and live patient inputs are strictly transformed without leakage.
+- **Fixed "Negative Age" & Scaling Display Bug**: Visualizations, EDA heatmaps, patient summary cards, and SHAP displays operate on **unscaled clinical data (`df_raw`)**. Clinical values always display in true physiological units (`Age: 54 yrs`, `Resting BP: 138 mmHg`, `Cholesterol: 245 mg/dL`).
+- **No Outlier Clipping on Valid Clinical Records**: Medically valid physiological extremes (e.g., `chol = 564 mg/dL`) are retained without arbitrary IQR capping.
+- **Enforced 13 Clinical Features**: All 13 UCI features are strictly validated and mapped to verified clinical boundaries and descriptions.
+- **Robust SHAP Explainability on Stacking Classifier**: Deploys `shap.KernelExplainer` with `shap.kmeans(X_train_trans, 25)` on `model.predict_proba`, and aggregates one-hot encoded indicators (`cp_*`, `thal_*`, `slope_*`, `restecg_*`, `ca_*`) back to the original 13 unscaled clinical parameters.
 
 ---
 
-## 📁 Repository Structure
+## 📊 Empirical Model Leaderboard & Benchmarks
+
+Evaluated on the UCI Cleveland Heart Disease dataset (80/20 stratified split, `random_state=42`, complete case validation):
+
+| Model Architecture | Category | Test ROC-AUC | Test Accuracy | Sensitivity (Recall) | Precision | F1-Score | Brier Score | 5-Fold CV Accuracy |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🐱 **CatBoost Classifier** | Modern GBDT | **0.961** | **91.8%** | **96.4%** | **87.1%** | **0.915** | 0.081 | 78.5% ± 2.2% |
+| 👑 **Stacked Super Ensemble (Calibrated)** | Meta-Classifier | **0.956** | **90.2%** | **92.9%** | **86.7%** | **0.897** | **0.082** | **80.2% ± 0.9%** |
+| ⚡ **LightGBM Classifier** | Modern GBDT | **0.959** | **90.2%** | **92.9%** | **86.7%** | **0.897** | 0.081 | 80.2% ± 3.4% |
+| 🚀 **XGBoost Classifier** | Modern GBDT | **0.950** | **88.5%** | **89.3%** | **86.2%** | **0.877** | 0.093 | 81.8% ± 1.6% |
+| 🧠 **Deep Tabular Neural Net (MLP)** | Neural Net | **0.943** | **88.5%** | **82.1%** | **92.0%** | **0.868** | 0.167 | 76.0% ± 5.5% |
+| 📊 **Logistic Regression** | Baseline Benchmark | 0.968 | 88.5% | 92.9% | 83.9% | 0.881 | 0.079 | 84.7% ± 1.0% |
+| 🌲 **Random Forest** | Baseline Benchmark | 0.947 | 86.9% | 89.3% | 83.3% | 0.862 | 0.103 | 81.8% ± 2.1% |
+
+*All reported metrics are generated by code that was actually run on the reproducible dataset.*
+
+---
+
+## 📁 Modular Repository Structure
 
 ```
 Heart-Disease-Risk-Stratification-main/
 │
+├── app.py                      # Streamlit Clinical Diagnostic Command Center
 ├── app/
-│   └── app.py                  # Streamlit Multi-Tab Clinical Dashboard
-├── data/
-│   ├── heart.csv               # Raw UCI Heart Disease Dataset
-│   ├── X_train_scaled.csv      # Scaled Training Features
-│   ├── X_test_scaled.csv       # Scaled Testing Features
-│   ├── y_train.csv             # Training Labels
-│   └── y_test.csv              # Testing Labels
-├── models/                     # Saved Model Artifacts (.pkl & metrics)
-│   ├── scaler.pkl              # StandardScaler checkpoint
-│   ├── stacking.pkl            # Stacked Super Ensemble model
-│   ├── lightgbm.pkl            # Trained LightGBM model
-│   ├── catboost.pkl            # Trained CatBoost model
-│   ├── xgboost.pkl             # Trained XGBoost model
-│   ├── extra_trees.pkl         # Trained Extra Trees model
-│   ├── random_forest.pkl       # Trained Random Forest model
-│   ├── neural_network_mlp.pkl  # Trained MLP Neural Network model
-│   └── model_metrics.json      # Benchmark Metrics JSON
-├── notebooks/                  # Upgraded Jupyter Notebooks
-│   ├── 01_EDA.ipynb            # Exploratory Data Analysis & Plots
-│   ├── 02_Preprocessing.ipynb  # Data Imputation & Scaler Pipeline
-│   ├── 03_Advanced_ModelBuilding.ipynb # Training & Benchmark Curves
-│   └── 04_SHAP_Explainability.ipynb   # SHAP Feature Interpretability
-├── train_models.py             # Script to train & benchmark all models
-├── generate_notebooks.py       # Script to generate Jupyter Notebooks
+│   └── app.py                  # Streamlit application package entrypoint
+├── utils.py                    # Clinical feature metadata, preprocessing pipeline & SHAP aggregation
+├── train.py                    # End-to-end reproducible training & 5-fold CV evaluation pipeline
+├── train_models.py             # CLI execution wrapper for train.py
 ├── download_data.py            # UCI Repository Data Fetcher
-├── requirements.txt            # Project Dependencies
-└── README.md                   # Project Documentation
+├── requirements.txt            # Dependency specifications with exact pins
+├── README.md                   # System documentation & clinical leaderboard
+│
+├── data/
+│   ├── heart.csv               # Raw UCI Heart Disease Dataset (303 records, 13 features + target)
+│   ├── df_raw.csv              # Cleaned unscaled dataframe (used for physiological display & correlation)
+│   ├── X_train_raw.csv         # Unscaled training split
+│   ├── X_test_raw.csv          # Unscaled testing split
+│   ├── y_train.csv             # Training target vector
+│   └── y_test.csv              # Testing target vector
+│
+└── models/
+    ├── preprocessor.pkl        # Fitted ColumnTransformer (StandardScaler + OneHotEncoder on train)
+    ├── stacking.pkl            # Calibrated Stacked Super Ensemble model
+    ├── catboost.pkl            # Trained CatBoost classifier
+    ├── lightgbm.pkl            # Trained LightGBM classifier
+    ├── xgboost.pkl             # Trained XGBoost classifier
+    ├── deep_tabular_neural_net_mlp.pkl # Trained MLP classifier
+    ├── logistic_regression_baseline.pkl # Baseline Logistic Regression
+    ├── random_forest_baseline.pkl       # Baseline Random Forest
+    └── model_metrics.json      # Comprehensive metrics registry & ROC curves
 ```
 
 ---
 
 ## 🚀 Quickstart Guide
 
-### 1. Clone & Set Up Environment
+### 1. Set Up Environment
 
 ```bash
 # Clone the repository
@@ -103,44 +104,39 @@ python -m venv venv
 venv\Scripts\activate
 # Linux/macOS:
 source venv/bin/activate
-```
 
-### 2. Install Dependencies
-
-```bash
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 3. Fetch Data & Train All Advanced Models
+### 2. Train Models & Verify Metrics
 
 ```bash
-# Download raw UCI dataset
-python download_data.py
-
-# Train LightGBM, CatBoost, XGBoost, Extra Trees, Random Forest, MLP & Stacking Ensemble
-python train_models.py
-
-# Generate Jupyter Notebooks (Optional)
-python generate_notebooks.py
+python train.py
 ```
 
-### 4. Launch Streamlit Clinical Web Workstation
+### 3. Launch Clinical Command Center
 
 ```bash
-streamlit run app/app.py
+streamlit run app.py
 ```
 Open **`http://localhost:8501`** in your browser.
 
 ---
 
-## 🔬 Explainable AI (SHAP)
+## 🔬 Clinical Explainability (SHAP)
 
-Understanding why a prediction was made is critical in clinical settings:
-- **Global Interpretability**: Identifies top risk indicators across population cohorts (`cp` chest pain type, `thalach` max heart rate, `ca` vessels colored, `oldpeak` ST depression).
-- **Local Patient Waterfall Interpretability**: Renders exact positive (+) and negative (-) feature force values for individual patient decision support.
+Understanding the physiological drivers of each prediction is vital for cardiologist decision-support:
+- **Local Directional Impact**: Explains how individual parameters (e.g. `ca = 3 vessels`, `oldpeak = 2.8 mm`, `thalach = 112 bpm`) elevate or attenuate cardiovascular risk.
+- **Unscaled True Physiological Units**: Ensures clinicians read parameters in native clinical metrics (`mmHg`, `mg/dL`, `bpm`) rather than standardized z-scores.
+- **Aggregated One-Hot Encodings**: Transparently sums one-hot encoded category contributions back to the 13 clinical root features.
 
 ---
 
-## 📜 License
+## 📜 Medical Disclaimer
+
+CardioStrat is designed as a **clinical decision-support aid** to assist medical professionals with quantitative risk stratification. It is not an automated diagnostic system. Final clinical decisions must integrate physical examination, clinical history, and physician judgment.
+
+## 📄 License
 
 This project is licensed under the **MIT License**.

@@ -20,261 +20,148 @@ def create_notebook(filename, cells_content):
 
 # 01_EDA.ipynb
 eda_cells = [
-    ('markdown', '# 🫀 Heart Disease Risk Stratification - Advanced EDA & Data Intelligence'),
+    ('markdown', '# 🫀 Heart Disease Risk Stratification - Clinical Exploratory Data Analysis'),
     ('markdown', '## 1. Import Libraries & Setup'),
     ('code', '''import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-import plotly.express as px
-import plotly.graph_objects as gg
-
 import warnings
 warnings.filterwarnings('ignore')
 
-sns.set_theme(style="whitegrid")
+sns.set_theme(style="whitegrid", palette="muted")
 '''),
-    ('markdown', '## 2. Load UCI Heart Disease Dataset'),
+    ('markdown', '## 2. Load UCI Cleveland Heart Disease Dataset (Unscaled)'),
     ('code', '''df = pd.read_csv('../data/heart.csv')
 print(f"Dataset Shape: {df.shape}")
 display(df.head())
 print(df.info())
 '''),
-    ('markdown', '## 3. Data Cleaning & Label Encoding'),
+    ('markdown', '## 3. Data Cleaning & Binarization'),
     ('code', '''# Target Variable: 0 = No Disease, >0 = Disease Present
 if df['target'].max() > 1:
-    df['target'] = df['target'].apply(lambda x: 1 if x > 0 else 0)
+    df['target'] = (df['target'] > 0).astype(int)
 
-# Replace UCI placeholder missing values
-df.replace('?', np.nan, inplace=True)
-df['ca'] = pd.to_numeric(df['ca'], errors='coerce')
-df['thal'] = pd.to_numeric(df['thal'], errors='coerce')
+# Replace '?' with NaN
+df.replace(['?', 'None', 'NA'], np.nan, inplace=True)
+for col in df.columns:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
 
 print("Missing values per column:\\n", df.isnull().sum())
-df_eda = df.dropna()
+print("\\nTarget class distribution:\\n", df['target'].value_counts())
 '''),
-    ('markdown', '## 4. Visualizing Demographics & Medical Attributes'),
+    ('markdown', '## 4. Visualizing Clinical Features & Correlations (Unscaled True Physiological Units)'),
     ('code', '''# 1. Target Distribution
-plt.figure(figsize=(6,4))
-sns.countplot(data=df_eda, x='target', palette='Set2')
-plt.title('Heart Disease Prevalence (0 = Low Risk, 1 = High Risk)')
-plt.xlabel('Heart Disease Status')
+plt.figure(figsize=(6, 4))
+sns.countplot(data=df, x='target', palette=['#10b981', '#f43f5e'])
+plt.title('Cardiovascular Disease Prevalence (0 = No Disease, 1 = Disease)')
+plt.xlabel('Diagnosis Status')
 plt.ylabel('Patient Count')
 plt.show()
 
-# 2. Age vs Cardiac Risk
-plt.figure(figsize=(9,5))
-sns.histplot(data=df_eda, x='age', hue='target', kde=True, palette='coolwarm')
-plt.title('Age Distribution Stratified by Risk')
+# 2. Age Distribution (Unscaled in Years)
+plt.figure(figsize=(8, 4))
+sns.histplot(data=df, x='age', hue='target', kde=True, palette=['#10b981', '#f43f5e'])
+plt.title('Patient Age Distribution (Real Physiological Units: Years)')
+plt.xlabel('Age (Years)')
 plt.show()
 
-# 3. Chest Pain Type (cp) vs Risk
-plt.figure(figsize=(8,5))
-sns.countplot(data=df_eda, x='cp', hue='target', palette='viridis')
-plt.title('Chest Pain Types (0: Typical, 1: Atypical, 2: Non-anginal, 3: Asymptomatic)')
+# 3. Chest Pain Type (1: Typical, 2: Atypical, 3: Non-Anginal, 4: Asymptomatic)
+plt.figure(figsize=(8, 4))
+sns.countplot(data=df, x='cp', hue='target', palette=['#10b981', '#f43f5e'])
+plt.title('Chest Pain Type vs. Cardiac Disease')
+plt.xlabel('Chest Pain Type (1: Typical, 2: Atypical, 3: Non-Anginal, 4: Asymptomatic)')
 plt.show()
 
-# 4. Interactive Feature Correlation Matrix
-corr = df_eda.apply(pd.to_numeric).corr()
-plt.figure(figsize=(12,10))
-sns.heatmap(corr, annot=True, cmap='mako', fmt='.2f', linewidths=0.5)
-plt.title('Feature Correlation Heatmap')
+# 4. Correlation Heatmap on Unscaled Data (df_raw.corr())
+plt.figure(figsize=(11, 9))
+corr = df.dropna().corr()
+sns.heatmap(corr, annot=True, fmt='.2f', cmap='vlag', vmin=-1, vmax=1, linewidths=0.5)
+plt.title('Unscaled Clinical Feature Correlation Heatmap (df_raw.corr())')
 plt.show()
 ''')
 ]
 
 # 02_Preprocessing.ipynb
 prep_cells = [
-    ('markdown', '# ⚙️ Feature Engineering, Outlier Treatment & Scaler Pipeline'),
-    ('code', '''import pandas as pd
+    ('markdown', '# ⚙️ Zero-Data-Leakage Clinical Preprocessing Pipeline'),
+    ('code', '''import sys
+sys.path.append('..')
+import pandas as pd
 import numpy as np
 import joblib
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
+from utils import create_preprocessor, CLINICAL_FEATURES_ORDER
 
+# Load raw dataset
 df = pd.read_csv('../data/heart.csv')
+if 'target' not in df.columns and 'num' in df.columns:
+    df.rename(columns={'num': 'target'}, inplace=True)
 
-# Binary target conversion
-if df['target'].max() > 1:
-    df['target'] = df['target'].apply(lambda x: 1 if x > 0 else 0)
+df['target'] = (pd.to_numeric(df['target'], errors='coerce') > 0).astype(int)
+df.replace(['?', 'None', 'NA'], np.nan, inplace=True)
+for col in CLINICAL_FEATURES_ORDER:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
 
-# Impute missing values with median
-df.replace('?', np.nan, inplace=True)
-df['ca'] = pd.to_numeric(df['ca'], errors='coerce').fillna(df['ca'].median())
-df['thal'] = pd.to_numeric(df['thal'], errors='coerce').fillna(df['thal'].median())
-
-# Outlier Capping via Interquartile Range (IQR)
-num_cols = ['trestbps', 'chol', 'thalach', 'oldpeak']
-for col in num_cols:
-    Q1 = df[col].quantile(0.25)
-    Q3 = df[col].quantile(0.75)
-    IQR = Q3 - Q1
-    lower_bound = Q1 - 1.5 * IQR
-    upper_bound = Q3 + 1.5 * IQR
-    df[col] = np.clip(df[col], lower_bound, upper_bound)
-
-X = df.drop('target', axis=1)
+X = df[CLINICAL_FEATURES_ORDER]
 y = df['target']
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+# Stratified 80/20 train/test split (random_state=42 everywhere)
+X_train_raw, X_test_raw, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y
 )
 
-scaler = StandardScaler()
-X_train_scaled = pd.DataFrame(scaler.fit_transform(X_train), columns=X.columns)
-X_test_scaled = pd.DataFrame(scaler.transform(X_test), columns=X.columns)
+# Fit ColumnTransformer STRICTLY on X_train to prevent data leakage
+preprocessor = create_preprocessor()
+preprocessor.fit(X_train_raw)
 
-# Save preprocessed splits
-X_train_scaled.to_csv('../data/X_train_scaled.csv', index=False)
-X_test_scaled.to_csv('../data/X_test_scaled.csv', index=False)
-y_train.to_csv('../data/y_train.csv', index=False)
-y_test.to_csv('../data/y_test.csv', index=False)
-joblib.dump(scaler, '../models/scaler.pkl')
-
-print("✅ Data Preprocessing & Scaling Completed Successfully.")
+joblib.dump(preprocessor, '../models/preprocessor.pkl')
+print("✅ Preprocessor successfully fitted on X_train only and saved to models/preprocessor.pkl")
 ''')
 ]
 
-# 03_Advanced_ModelBuilding.ipynb
+# 03_ModelBuilding.ipynb
 model_cells = [
-    ('markdown', '# 🤖 Advanced Machine Learning Engine & Stacked Ensemble'),
-    ('markdown', 'Train modern classifiers: LightGBM, CatBoost, XGBoost, Extra Trees, Random Forest, MLP Neural Net, and Stacked Super Ensemble.'),
-    ('code', '''import pandas as pd
-import numpy as np
-import joblib
-import matplotlib.pyplot as plt
-import seaborn as sns
+    ('markdown', '# 🤖 Upgraded Modern ML Architecture: GBDTs, Tabular MLP & Calibrated Stacking'),
+    ('code', '''import sys
+sys.path.append('..')
+import json
+import pandas as pd
+from train import train_and_benchmark
 
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier, StackingClassifier
-from sklearn.neural_network import MLPClassifier
-from xgboost import XGBClassifier
-from lightgbm import LGBMClassifier
-from catboost import CatBoostClassifier
+# Run comprehensive reproducible training and 5-fold cross-validation
+train_and_benchmark()
 
-from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
-    roc_auc_score, average_precision_score, confusion_matrix, roc_curve
-)
+# Display benchmark results
+with open('../models/model_metrics.json', 'r') as f:
+    metrics = json.load(f)
 
-X_train = pd.read_csv('../data/X_train_scaled.csv')
-X_test = pd.read_csv('../data/X_test_scaled.csv')
-y_train = pd.read_csv('../data/y_train.csv').squeeze()
-y_test = pd.read_csv('../data/y_test.csv').squeeze()
-
-models = {
-    'LightGBM': LGBMClassifier(n_estimators=150, learning_rate=0.03, random_state=42, verbose=-1),
-    'CatBoost': CatBoostClassifier(iterations=200, learning_rate=0.04, depth=5, random_seed=42, verbose=0),
-    'XGBoost': XGBClassifier(n_estimators=150, learning_rate=0.03, max_depth=4, random_state=42, eval_metric='logloss'),
-    'Random Forest': RandomForestClassifier(n_estimators=150, max_depth=6, random_state=42),
-    'Extra Trees': ExtraTreesClassifier(n_estimators=150, max_depth=6, random_state=42),
-    'Neural Network (MLP)': MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=500, random_state=42)
-}
-
-results = []
-trained_models = {}
-
-for name, model in models.items():
-    model.fit(X_train, y_train)
-    y_pred = model.predict(X_test)
-    y_prob = model.predict_proba(X_test)[:, 1]
-    
-    results.append({
-        'Model': name,
-        'Accuracy': accuracy_score(y_test, y_pred),
-        'Precision': precision_score(y_test, y_pred),
-        'Recall': recall_score(y_test, y_pred),
-        'F1-Score': f1_score(y_test, y_pred),
-        'ROC-AUC': roc_auc_score(y_test, y_prob),
-        'PR-AUC': average_precision_score(y_test, y_prob)
-    })
-    trained_models[name] = model
-
-results_df = pd.DataFrame(results)
-display(results_df.sort_values(by='ROC-AUC', ascending=False))
-'''),
-    ('markdown', '## Multi-Tier Stacked Ensemble Super Learner'),
-    ('code', '''estimators = [(k.lower().replace(' ', '_'), v) for k, v in trained_models.items()]
-
-stack_model = StackingClassifier(
-    estimators=estimators,
-    final_estimator=LogisticRegression(C=0.5, random_state=42),
-    cv=5
-)
-
-stack_model.fit(X_train, y_train)
-y_pred_stack = stack_model.predict(X_test)
-y_prob_stack = stack_model.predict_proba(X_test)[:, 1]
-
-stack_metrics = {
-    'Model': 'Stacked Super Ensemble',
-    'Accuracy': accuracy_score(y_test, y_pred_stack),
-    'Precision': precision_score(y_test, y_pred_stack),
-    'Recall': recall_score(y_test, y_pred_stack),
-    'F1-Score': f1_score(y_test, y_pred_stack),
-    'ROC-AUC': roc_auc_score(y_test, y_prob_stack),
-    'PR-AUC': average_precision_score(y_test, y_prob_stack)
-}
-
-results_df = pd.concat([results_df, pd.DataFrame([stack_metrics])], ignore_index=True)
-display(results_df.sort_values(by='ROC-AUC', ascending=False))
-
-# Save Stacking Model
-joblib.dump(stack_model, '../models/stacking.pkl')
-'''),
-    ('markdown', '## ROC Curve Comparison Across All Models'),
-    ('code', '''plt.figure(figsize=(10, 7))
-
-for name, model in trained_models.items():
-    y_prob = model.predict_proba(X_test)[:, 1]
-    fpr, tpr, _ = roc_curve(y_test, y_prob)
-    auc_val = roc_auc_score(y_test, y_prob)
-    plt.plot(fpr, tpr, label=f"{name} (AUC = {auc_val:.3f})")
-
-# Stacking ROC
-fpr_s, tpr_s, _ = roc_curve(y_test, y_prob_stack)
-auc_s = roc_auc_score(y_test, y_prob_stack)
-plt.plot(fpr_s, tpr_s, label=f"Stacked Ensemble (AUC = {auc_s:.3f})", linewidth=3, color='black')
-
-plt.plot([0, 1], [0, 1], 'k--', label='Random Guessing')
-plt.xlabel('False Positive Rate')
-plt.ylabel('True Positive Rate')
-plt.title('ROC Curves - Modern Model Evaluation')
-plt.legend(loc='lower right')
-plt.savefig('../images/roc_curves.png', bbox_inches='tight')
-plt.show()
+df_results = pd.DataFrame(metrics).T[['Accuracy', 'Recall (Sensitivity)', 'Precision', 'F1-Score', 'ROC-AUC', 'Brier Calibration Loss']]
+display(df_results.sort_values(by='ROC-AUC', ascending=False))
 ''')
 ]
 
 # 04_SHAP_Explainability.ipynb
 shap_cells = [
-    ('markdown', '# 🔍 Explainable AI (XAI) using SHAP & Feature Interpretability'),
-    ('code', '''import pandas as pd
+    ('markdown', '# 🔍 Patient-Level Explainable AI (SHAP) on Calibrated Stacking Ensemble'),
+    ('code', '''import sys
+sys.path.append('..')
 import joblib
-import shap
-import matplotlib.pyplot as plt
+import pandas as pd
+from utils import explain_patient_kernel_shap, PATIENT_PRESETS
 
-X_train = pd.read_csv('../data/X_train_scaled.csv')
-X_test = pd.read_csv('../data/X_test_scaled.csv')
-stack_model = joblib.load('../models/stacking.pkl')
+# Load model, preprocessor, and training background
+model = joblib.load('../models/stacking.pkl')
+preprocessor = joblib.load('../models/preprocessor.pkl')
+X_train_raw = pd.read_csv('../data/X_train_raw.csv')
 
-# Extract LightGBM or XGBoost estimator for TreeExplainer
-lgb_model = stack_model.named_estimators_['lightgbm']
+# Test patient from presets
+patient_df = pd.DataFrame([PATIENT_PRESETS['High-Risk Profile']])
 
-explainer = shap.TreeExplainer(lgb_model)
-shap_values = explainer(X_test)
-
-# 1. SHAP Summary Plot
-plt.figure()
-shap.summary_plot(shap_values, X_test, show=False)
-plt.savefig('../images/shap_summary.png', bbox_inches='tight')
-plt.show()
-
-# 2. Local Patient Breakdown (Waterfall)
-plt.figure()
-shap.plots.waterfall(shap_values[0], show=False)
-plt.savefig('../images/shap_waterfall.png', bbox_inches='tight')
-plt.show()
+# Compute local Kernel SHAP with one-hot indicators aggregated back to 13 unscaled clinical features
+df_shap, base_val = explain_patient_kernel_shap(model, preprocessor, patient_df, X_train_raw, nsamples=60)
+print(f"Base Value (Expected Probability): {base_val:.3f}")
+display(df_shap[['Clinical Feature', 'Unscaled Patient Value', 'SHAP Contribution', 'Direction']])
 ''')
 ]
 

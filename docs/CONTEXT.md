@@ -1,0 +1,6 @@
+# Verified facts
+- data/heart.csv: 303 rows, 13 features + target. Raw target is 0-4; binarize as 1 if > 0. Result: 164 no disease (54.1%), 139 disease (45.9%). Missing: ca = 4, thal = 2. No duplicates.
+- Coding in the CSV: cp 1-4 (1 typical angina, 2 atypical angina, 3 non-anginal, 4 asymptomatic); restecg 0-2 (0 normal, 1 ST-T abnormality, 2 LV hypertrophy); slope 1-3 (1 up, 2 flat, 3 down); ca 0-3; thal 3 normal / 6 fixed defect / 7 reversible defect; sex 0 female / 1 male; fbs, exang 0/1.
+- Correlations with target (complete cases, n=297): thal +0.53, ca +0.46, oldpeak +0.42, exang +0.42, cp +0.41, slope +0.33, sex +0.28, age +0.23, restecg +0.17, trestbps +0.15, chol +0.08, fbs 0.00, thalach -0.42. Also oldpeak vs slope +0.58, exang vs thalach -0.38.
+- Design decisions: four base learners (LogisticRegression, RandomForest, GradientBoosting, XGBoost); meta-learner LogisticRegression; StackingClassifier(cv=5, stack_method="predict_proba"); stratified 80/20 split; random_state=42 everywhere; NO outlier capping (values like chol=564 are clinically valid); all preprocessing fitted on TRAIN only; project is a decision-SUPPORT aid, not a diagnosis tool.
+- Never invent numbers. Every reported number must come from code that was actually run.
